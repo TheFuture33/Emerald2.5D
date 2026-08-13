@@ -16,6 +16,9 @@ const FLOWER_METATILE := 0x004
 var mesh_sprite: MeshInstance3D
 var mesh_frames: Array[ArrayMesh] = []
 var soft_grass_cache: Texture2D
+var foliage_nodes: Array[Node3D] = []
+var flower_wind_nodes: Array[Node3D] = []
+var foliage_time := 0.0
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
@@ -125,6 +128,9 @@ func _create_blender_flowers(x: int, y: int) -> void:
     flowers.scale = Vector3(0.82,0.82,0.82)
     flowers.rotation.y = deg_to_rad(float(((x * 7 + y * 11) % 4) * 90))
     add_child(flowers)
+    flowers.set_meta("wind_base_rotation",flowers.rotation)
+    flowers.set_meta("wind_phase",float((x * 13 + y * 17) % 29) * 0.31)
+    flower_wind_nodes.append(flowers)
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
@@ -177,6 +183,25 @@ func _build_player_meshes() -> void:
         frame.fill(Color.TRANSPARENT)
         frame.blit_rect(source,Rect2i(i * frame_width,0,frame_width,frame_height),Vector2i.ZERO)
         mesh_frames.append(PMB.extruded_panel(frame,CHARACTER_PIXEL,CHARACTER_PIXEL,CHARACTER_DEPTH))
+func _process(delta: float) -> void:
+    foliage_time = fmod(foliage_time + delta,10000.0)
+    for foliage in foliage_nodes:
+        if not is_instance_valid(foliage):
+            continue
+        var base_rotation: Vector3 = foliage.get_meta("wind_base_rotation",foliage.rotation)
+        var phase: float = float(foliage.get_meta("wind_phase",0.0))
+        var primary: float = sin(foliage_time * 0.78 + phase)
+        var secondary: float = sin(foliage_time * 1.31 + phase * 1.73) * 0.28
+        var sway: float = deg_to_rad(0.48) * (primary + secondary)
+        foliage.rotation = base_rotation + Vector3(sway * 0.30,0.0,sway)
+    for flowers in flower_wind_nodes:
+        if not is_instance_valid(flowers):
+            continue
+        var base_rotation: Vector3 = flowers.get_meta("wind_base_rotation",flowers.rotation)
+        var phase: float = float(flowers.get_meta("wind_phase",0.0))
+        var sway: float = deg_to_rad(0.72) * sin(foliage_time * 0.92 + phase)
+        flowers.rotation = base_rotation + Vector3(sway * 0.65,0.0,sway * 0.35)
+
 func _physics_process(delta: float) -> void:
     if player == null:
         return
@@ -313,6 +338,22 @@ func _create_blender_tree(x: int, y: int, partial_bottom: bool) -> void:
     var yaw_variation: float = float(((x * 3 + y * 5) % 7) - 3) * 1.15
     tree.rotation.y = deg_to_rad(yaw_variation)
     add_child(tree)
+    _register_tree_foliage(tree,x,y)
+
+func _register_tree_foliage(tree: Node3D, x: int, y: int) -> void:
+    var base_phase: float = float((x * 17 + y * 29) % 37) * 0.29
+    var nodes: Array[Node] = [tree]
+    var local_index := 0
+    while not nodes.is_empty():
+        var current: Node = nodes.pop_back()
+        for child in current.get_children():
+            nodes.append(child)
+            if child is Node3D and String(child.name).begins_with("Crown"):
+                var foliage := child as Node3D
+                foliage.set_meta("wind_base_rotation",foliage.rotation)
+                foliage.set_meta("wind_phase",base_phase + float(local_index) * 0.37)
+                foliage_nodes.append(foliage)
+                local_index += 1
 
 func _append_spaced_trunk(trunks: Array[Vector2i], cell: Vector2i) -> void:
     for existing in trunks:
