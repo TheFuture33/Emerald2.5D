@@ -11,10 +11,10 @@ os.makedirs(OUT, exist_ok=True)
 os.makedirs(SRC, exist_ok=True)
 
 W = 4.70
-D = 3.75
-WALL_H = 1.88
-RIDGE_H = 2.65
-OVERHANG = 0.24
+D = 3.10
+WALL_H = 2.05
+RIDGE_H = 2.62
+OVERHANG = 0.22
 
 
 def clear_scene():
@@ -91,37 +91,14 @@ def add_tri(name, verts, material, parent):
     return obj
 
 
-def add_tiled_roof(root, materials):
-    roof_mid, roof_light, roof_dark = materials
+def add_tiled_roof(root, roof_pixels, roof_trim, roof_back):
     dy = D * 0.5 + OVERHANG
-    rise = RIDGE_H - WALL_H
-    angle = math.atan2(rise, dy)
     width = W + OVERHANG * 2.0
-    add_quad("RoofBaseFront", [
-        (-width/2,-dy,WALL_H), (width/2,-dy,WALL_H),
-        (width/2,0,RIDGE_H), (-width/2,0,RIDGE_H)
-    ], [(0,0),(1,0),(1,1),(0,1)], roof_mid, root)
-    add_quad("RoofBaseBack", [
-        (-width/2,0,RIDGE_H), (width/2,0,RIDGE_H),
-        (width/2,dy,WALL_H), (-width/2,dy,WALL_H)
-    ], [(0,0),(1,0),(1,1),(0,1)], roof_mid, root)
-    for side in (-1,1):
-        rot = angle if side < 0 else -angle
-        for row in range(1,6):
-            t = row / 6.0
-            y = side * dy * (1.0 - t)
-            z = WALL_H + rise * t + 0.035
-            add_rot_box("RoofSeam", (0,y,z), (width,0.075,0.045), rot, roof_dark, root)
-        for row in (1,3,5):
-            t = row / 6.0
-            y = side * dy * (1.0 - t)
-            z = WALL_H + rise * t + 0.060
-            for col in range(8):
-                x = -width/2 + (col + 0.5) * width / 8.0
-                if (row + col) % 2 == 0:
-                    add_rot_box("RoofHighlight", (x,y,z), (width/10.0,0.16,0.035), rot, roof_light, root)
-    add_box("RoofRidge", (0,0,RIDGE_H+0.055), (W+0.48,0.14,0.12), roof_dark, root)
-
+    rise = RIDGE_H - WALL_H
+    angle = -math.atan2(rise, dy * 2.0)
+    add_quad('RoofTop', [(-width/2,-dy,WALL_H), (width/2,-dy,WALL_H), (width/2,dy,RIDGE_H), (-width/2,dy,RIDGE_H)], [(0,0),(1,0),(1,1),(0,1)], roof_pixels, root)
+    add_box('FrontEaveTrim', (0,-dy,WALL_H), (width+0.10,0.10,0.10), roof_trim, root)
+    add_box('BackEaveTrim', (0,dy,RIDGE_H), (width+0.10,0.10,0.10), roof_trim, root)
 
 def build_house(label, door_x):
     clear_scene()
@@ -130,11 +107,13 @@ def build_house(label, door_x):
 
     wall = solid_mat("Wall", (0.66, 0.67, 0.55))
     beam = solid_mat("Beam", (0.24, 0.25, 0.32))
-    roof_mid = solid_mat("RoofMid", (0.63,0.33,0.18))
-    roof_light = solid_mat("RoofLight", (0.82,0.54,0.27))
-    roof_dark = solid_mat("RoofDark", (0.31,0.25,0.37))
+    roof_dark = solid_mat("RoofTrim", (0.31,0.25,0.37))
+    roof_back = solid_mat("RoofBack", (0.49,0.28,0.20))
+    roof_pixels = image_mat("RoofPixels", os.path.join(REF, label + "_roof_clean.png"))
     glass = solid_mat("Glass", (0.23, 0.58, 0.66), 0.35)
     step_mat = solid_mat("Step", (0.40, 0.38, 0.34))
+    door_mat = solid_mat("DoorWood", (0.49,0.34,0.17))
+    wall_accent = solid_mat("WallAccent", (0.58,0.58,0.48))
     front_mat = image_mat("FrontPixels", os.path.join(REF, label + "_front.png"))
 
     body = add_box("WallBody", (0,0,WALL_H * 0.5), (W,D,WALL_H), wall, root)
@@ -142,17 +121,26 @@ def build_house(label, door_x):
         (-W/2,-D/2-0.012,0), (W/2,-D/2-0.012,0),
         (W/2,-D/2-0.012,WALL_H), (-W/2,-D/2-0.012,WALL_H)
     ], [(0,0),(1,0),(1,1),(0,1)], front_mat, root)
+    window_x = -door_x
+    add_box('FrontTopBeam',(0,-D/2-0.035,WALL_H-0.16),(W,0.08,0.10),beam,root)
+    add_box('FrontBottomBeam',(0,-D/2-0.035,0.10),(W,0.08,0.10),beam,root)
+    add_box('FrontWindowFrame',(window_x,-D/2-0.045,1.02),(1.12,0.08,0.68),beam,root)
+    add_box('FrontWindowGlass',(window_x,-D/2-0.092,1.02),(0.82,0.05,0.42),glass,root)
+    add_box('FrontWindowSill',(window_x,-D/2-0.105,0.69),(1.18,0.16,0.08),beam,root)
+    add_box('DoorFrame',(door_x,-D/2-0.045,0.79),(0.96,0.09,1.48),beam,root)
+    add_box('DoorPanel',(door_x,-D/2-0.095,0.79),(0.68,0.06,1.18),door_mat,root)
+    for dx in (-0.20,0.0,0.20):
+        add_box('DoorSlat',(door_x+dx,-D/2-0.132,0.79),(0.035,0.025,1.04),beam,root)
+    add_box('DoorLintel',(door_x,-D/2-0.14,1.46),(0.82,0.08,0.09),wall_accent,root)
     wx = W * 0.5 + OVERHANG
     dy = D * 0.5 + OVERHANG
-    add_tiled_roof(root,(roof_mid,roof_light,roof_dark))
+    add_tiled_roof(root,roof_pixels,roof_dark,roof_back)
     add_tri("GableEast", [
-        (W/2,-D/2,WALL_H), (W/2,D/2,WALL_H), (W/2,0,RIDGE_H)
+        (W/2,-D/2,WALL_H), (W/2,D/2,WALL_H), (W/2,D/2,RIDGE_H)
     ], wall, root)
     add_tri("GableWest", [
-        (-W/2,D/2,WALL_H), (-W/2,-D/2,WALL_H), (-W/2,0,RIDGE_H)
+        (-W/2,D/2,RIDGE_H), (-W/2,-D/2,WALL_H), (-W/2,D/2,WALL_H)
     ], wall, root)
-    add_box("FrontEave", (0,-dy,WALL_H), (W+0.42,0.11,0.13), roof_dark, root)
-    add_box("BackEave", (0,dy,WALL_H), (W+0.42,0.11,0.13), roof_dark, root)
     for x in (-W/2, W/2):
         for y in (-D/2, D/2):
             add_box("CornerPost", (x,y,WALL_H*0.5), (0.10,0.10,WALL_H+0.08), beam, root)

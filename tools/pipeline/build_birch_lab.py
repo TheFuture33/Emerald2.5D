@@ -8,8 +8,8 @@ REF = os.path.join(ROOT,"local_assets","qa","buildings")
 OUT = os.path.join(ROOT,"assets","3d","buildings","birch_lab.glb")
 SRC = os.path.join(ROOT,"local_assets","blender_sources","birch_lab.blend")
 QA = os.path.join(ROOT,"local_assets","qa","buildings")
-W, D = 6.65, 4.25
-WALL_H, RIDGE_H = 1.72, 2.16
+W, D = 6.65, 3.35
+WALL_H, RIDGE_H = 1.95, 2.48
 for obj in list(bpy.data.objects):
     bpy.data.objects.remove(obj,do_unlink=True)
 
@@ -50,12 +50,11 @@ def box(name,loc,size,material,parent,rot_x=0.0):
     return o
 
 
-def quad(name,verts,material,parent):
+def quad(name,verts,material,parent,uvv=((0,0),(1,0),(1,1),(0,1))):
     me=bpy.data.meshes.new(name+"Mesh")
     me.from_pydata(verts,[],[(0,1,2,3)])
     me.update()
     uv=me.uv_layers.new(name="UVMap")
-    uvv=((0,0),(1,0),(1,1),(0,1))
     for loop in me.loops:
         uv.data[loop.index].uv=uvv[loop.vertex_index]
     o=bpy.data.objects.new(name,me)
@@ -76,10 +75,13 @@ def tri(name,verts,material,parent):
     return o
 wall=mat("Wall",(0.73,0.73,0.62))
 beam=mat("Beam",(0.31,0.32,0.42))
-roof=mat("Roof",(0.35,0.40,0.22))
-roof_hi=mat("RoofHighlight",(0.50,0.55,0.30))
-roof_dark=mat("RoofSeam",(0.27,0.29,0.34))
+roof_dark=mat("RoofTrim",(0.27,0.29,0.34))
+roof_back=mat("RoofBack",(0.30,0.34,0.24))
+roof_pixels=image_mat(os.path.join(REF,"birch_lab_roof_clean.png"))
+roof_pixels.name="RoofPixels"
 glass=mat("Glass",(0.23,0.58,0.65),0.34)
+door_mat=mat("DoorGreen",(0.31,0.60,0.23))
+step_mat=mat("Step",(0.43,0.44,0.39))
 vent_light=mat("VentLight",(0.68,0.71,0.82))
 vent_dark=mat("VentDark",(0.27,0.30,0.40))
 front_mat=image_mat(os.path.join(REF,"birch_lab_front.png"))
@@ -90,41 +92,31 @@ quad("FrontPixels",[
     (-W/2,-D/2-0.012,0),(W/2,-D/2-0.012,0),
     (W/2,-D/2-0.012,WALL_H),(-W/2,-D/2-0.012,WALL_H)
 ],front_mat,root)
+box('FrontTopBeam',(0,-D/2-0.035,WALL_H-0.16),(W,0.09,0.10),beam,root)
+box('FrontBottomBeam',(0,-D/2-0.035,0.10),(W,0.09,0.10),beam,root)
+box('FrontWindowFrame',(-1.55,-D/2-0.045,1.03),(1.50,0.09,0.66),beam,root)
+box('FrontWindowGlass',(-1.55,-D/2-0.095,1.03),(1.18,0.05,0.40),glass,root)
+box('DoorFrame',(0.30,-D/2-0.045,0.80),(0.98,0.09,1.50),beam,root)
+box('DoorPanel',(0.30,-D/2-0.095,0.80),(0.70,0.06,1.18),door_mat,root)
+box('DoorStep',(0.30,-D/2-0.23,0.07),(1.05,0.38,0.14),step_mat,root)
+box('RightPanelTop',(2.15,-D/2-0.055,1.64),(1.22,0.08,0.08),beam,root)
+box('RightPanelBottom',(2.15,-D/2-0.055,0.40),(1.22,0.08,0.08),beam,root)
+box('RightPanelLeft',(1.58,-D/2-0.055,1.02),(0.08,0.08,1.30),beam,root)
+box('RightPanelRight',(2.72,-D/2-0.055,1.02),(0.08,0.08,1.30),beam,root)
 for x in (-W/2,W/2):
     for y in (-D/2,D/2):
         box("CornerPost",(x,y,WALL_H*0.5),(0.11,0.11,WALL_H+0.06),beam,root)
 dy=D*0.5+0.20
 rise=RIDGE_H-WALL_H
-angle=math.atan2(rise,dy)
+angle=-math.atan2(rise,dy*2.0)
 width=W+0.34
-quad("RoofFront",[
-    (-width/2,-dy,WALL_H),(width/2,-dy,WALL_H),
-    (width/2,0,RIDGE_H),(-width/2,0,RIDGE_H)
-],roof,root)
-quad("RoofBack",[
-    (-width/2,0,RIDGE_H),(width/2,0,RIDGE_H),
-    (width/2,dy,WALL_H),(-width/2,dy,WALL_H)
-],roof,root)
-tri("GableEast",[(W/2,-D/2,WALL_H),(W/2,D/2,WALL_H),(W/2,0,RIDGE_H)],wall,root)
-tri("GableWest",[(-W/2,D/2,WALL_H),(-W/2,-D/2,WALL_H),(-W/2,0,RIDGE_H)],wall,root)
-slope_len=math.sqrt(dy*dy+rise*rise)
-for side in (-1,1):
-    rot=angle if side<0 else -angle
-    cy=side*dy*0.5
-    cz=WALL_H+rise*0.5+0.035
-    for col in range(1,10):
-        x=-width/2+col*width/10.0
-        box("RoofRib",(x,cy,cz),(0.055,slope_len,0.035),roof_dark,root,rot)
-    for row in range(1,4):
-        t=row/4.0
-        y=side*dy*(1.0-t)
-        z=WALL_H+rise*t+0.040
-        box("RoofCrossSeam",(0,y,z),(width,0.055,0.035),roof_hi,root,rot)
-box("RoofRidge",(0,0,RIDGE_H+0.045),(width+0.18,0.13,0.10),roof_dark,root)
-box("FrontEave",(0,-dy,WALL_H),(width+0.18,0.11,0.12),roof_dark,root)
-box("BackEave",(0,dy,WALL_H),(width+0.18,0.11,0.12),roof_dark,root)
-vent_x,vent_y=-1.85,-0.46
-vent_t=1.0-abs(vent_y)/dy
+quad('RoofTop',[(-width/2,-dy,WALL_H),(width/2,-dy,WALL_H),(width/2,dy,RIDGE_H),(-width/2,dy,RIDGE_H)],roof_pixels,root)
+tri('GableEast',[(W/2,-D/2,WALL_H),(W/2,D/2,WALL_H),(W/2,D/2,RIDGE_H)],wall,root)
+tri('GableWest',[(-W/2,D/2,RIDGE_H),(-W/2,-D/2,WALL_H),(-W/2,D/2,WALL_H)],wall,root)
+box('FrontEave',(0,-dy,WALL_H),(width+0.18,0.11,0.12),roof_dark,root)
+box('BackEave',(0,dy,RIDGE_H),(width+0.18,0.11,0.12),roof_dark,root)
+vent_x,vent_y=-1.85,1.05
+vent_t=(vent_y+dy)/(dy*2.0)
 vent_z=WALL_H+rise*vent_t
 box("VentBase",(vent_x,vent_y,vent_z+0.055),(1.20,1.02,0.11),vent_dark,root)
 bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=0.53,depth=0.22,location=(vent_x,vent_y,vent_z+0.21))

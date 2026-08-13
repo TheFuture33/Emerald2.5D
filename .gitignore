@@ -7,3 +7,7 @@ roms/
 *.log
 tools/blender/
 tools/blender-*.zip
+__pycache__/
+captures/**/*.import
+assets/3d/buildings/*_roof_clean.png
+assets/3d/buildings/*_roof_clean.png.import
