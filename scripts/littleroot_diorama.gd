@@ -26,23 +26,25 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color(0.42,0.63,0.74)
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72,0.82,0.90)
-    env.ambient_light_energy = 0.30
+    env.ambient_light_color = Color(0.64,0.75,0.88)
+    env.ambient_light_energy = 0.78
     env.tonemap_mode = Environment.TONE_MAPPER_AGX
     world.environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-52,-34,0)
-    sun.light_color = Color(1.0,0.94,0.84)
-    sun.light_energy = 0.72
+    sun.rotation_degrees = Vector3(-72,-28,0)
+    sun.light_color = Color(1.0,0.91,0.78)
+    sun.light_energy = 0.24
     sun.shadow_enabled = true
+    sun.shadow_blur = 4.0
+    sun.shadow_opacity = 0.58
     add_child(sun)
 
 func _soft_grass_texture() -> Texture2D:
     if soft_grass_cache != null:
         return soft_grass_cache
     var image: Image = _render_metatile(0x001)
-    var base := Color(0.35,0.64,0.48,1.0)
+    var base := Color(0.30,0.55,0.40,1.0)
     for py in image.get_height():
         for px in image.get_width():
             var color: Color = image.get_pixel(px,py)
@@ -52,7 +54,7 @@ func _soft_grass_texture() -> Texture2D:
     return soft_grass_cache
 
 func _ground_material(tex: Texture2D, x: int, y: int, grass_like: bool) -> StandardMaterial3D:
-    var mat := _pixel_material(tex)
+    var mat := _pixel_material(tex,true)
     if grass_like:
         var variation: float = float(((x * 5 + y * 3) % 5) - 2) * 0.008
         mat.albedo_color = Color(1.0 + variation,1.0 + variation * 0.7,1.0 + variation,1.0)
@@ -89,7 +91,7 @@ func _build_terrain_apron(grass: Texture2D) -> void:
     apron.mesh = plane
     apron.position.y = -0.028
     var shader := Shader.new()
-    shader.code = "shader_type spatial; render_mode unshaded; uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable; void fragment(){ ALBEDO = texture(grass_tex, UV * 42.0).rgb; }"
+    shader.code = "shader_type spatial; uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable; void fragment(){ ALBEDO = texture(grass_tex, UV * 42.0).rgb; }"
     var mat := ShaderMaterial.new()
     mat.shader = shader
     mat.set_shader_parameter("grass_tex",grass)
