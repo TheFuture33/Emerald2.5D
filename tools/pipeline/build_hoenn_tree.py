@@ -1,4 +1,4 @@
-﻿import bpy
+import bpy
 import math
 import os
 from mathutils import Vector
@@ -14,117 +14,93 @@ for obj in list(bpy.data.objects):
     bpy.data.objects.remove(obj, do_unlink=True)
 
 
-def mat(name, rgb, rough=0.9):
-    m = bpy.data.materials.new(name)
-    m.diffuse_color = (*rgb, 1.0)
-    m.use_nodes = True
-    bsdf = m.node_tree.nodes.get("Principled BSDF")
+def mat(name, rgb, rough=0.94):
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*rgb, 1.0)
+    material.use_nodes = True
+    bsdf = material.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
     bsdf.inputs["Roughness"].default_value = rough
-    return m
-LEAF_DARK = mat("Leaf_Dark", (0.025, 0.11, 0.010))
-LEAF_MID = mat("Leaf_Mid", (0.070, 0.24, 0.025))
-LEAF_LIGHT = mat("Leaf_Light", (0.18, 0.42, 0.070))
-LEAF_HI = mat("Leaf_Highlight", (0.40, 0.72, 0.160))
-TRUNK_DARK = mat("Trunk_Dark", (0.19, 0.105, 0.055))
-TRUNK_LIGHT = mat("Trunk_Light", (0.34, 0.19, 0.09))
+    return material
 
 
-def apply_leaf_palette(obj, top_bias=0.0):
-    for m in (LEAF_DARK, LEAF_MID, LEAF_LIGHT, LEAF_HI):
-        obj.data.materials.append(m)
-    obj.data.update()
-    max_z = max(v.co.z for v in obj.data.vertices)
-    min_z = min(v.co.z for v in obj.data.vertices)
-    span = max(max_z - min_z, 0.001)
-    for poly in obj.data.polygons:
-        z = (poly.center.z - min_z) / span
-        n = poly.normal
-        light = 0.55 * z + 0.25 * max(n.z, 0.0)
-        light += 0.12 * max(-n.x + n.y, 0.0) + top_bias
-        if light > 0.92:
-            poly.material_index = 3
-        elif light > 0.70:
-            poly.material_index = 2
-        elif light > 0.44:
-            poly.material_index = 1
-        else:
-            poly.material_index = 0
+LEAF_SHADOW = mat("Leaf_Shadow", (0.025, 0.10, 0.014))
+LEAF_DARK = mat("Leaf_Dark", (0.055, 0.18, 0.025))
+LEAF_MID = mat("Leaf_Mid", (0.115, 0.32, 0.042))
+LEAF_LIGHT = mat("Leaf_Light", (0.22, 0.48, 0.070))
+LEAF_HI = mat("Leaf_Highlight", (0.38, 0.68, 0.140))
+TRUNK_DARK = mat("Trunk_Dark", (0.22, 0.12, 0.06))
+TRUNK_LIGHT = mat("Trunk_Light", (0.42, 0.25, 0.11))
 
 
-def add_lobe(name, loc, scale, bias=0.0, rot_z=0.0):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=loc)
+def add_cluster(name, loc, size, material, bevel=0.09, parent=None):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
     obj = bpy.context.object
     obj.name = name
-    obj.scale = scale
-    obj.rotation_euler.z = rot_z
+    obj.scale = size
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    for p in obj.data.polygons:
-        p.use_smooth = False
-    apply_leaf_palette(obj, bias)
+    obj.data.materials.append(material)
+    modifier = obj.modifiers.new("SpriteSoftEdge", "BEVEL")
+    modifier.width = bevel
+    modifier.segments = 1
+    modifier.affect = 'EDGES'
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    obj.parent = parent
     return obj
 
 
-def add_trunk():
-    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.135, radius2=0.090, depth=0.62, location=(0, 0, 0.31))
+def add_pixel(name, loc, size, material, parent):
+    return add_cluster(name, loc, size, material, 0.025, parent)
+
+
+def add_trunk(parent):
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=8, radius1=0.16, radius2=0.11,
+        depth=0.58, location=(0, 0.04, 0.29)
+    )
     trunk = bpy.context.object
     trunk.name = "HoennTree_Trunk"
     trunk.data.materials.append(TRUNK_DARK)
     trunk.data.materials.append(TRUNK_LIGHT)
-    for p in trunk.data.polygons:
-        p.material_index = 1 if p.normal.y < -0.15 else 0
-        p.use_smooth = False
+    for poly in trunk.data.polygons:
+        poly.material_index = 1 if poly.center.x < 0 and poly.center.y < 0 else 0
+        poly.use_smooth = False
+    trunk.parent = parent
+    add_pixel("BarkHighlight", (-0.055, -0.145, 0.31), (0.045, 0.025, 0.14), TRUNK_LIGHT, parent)
     return trunk
 
 
 root = bpy.data.objects.new("HoennTree", None)
 bpy.context.collection.objects.link(root)
-trunk = add_trunk()
-trunk.parent = root
+add_trunk(root)
 
-lobes = [
-    ("CrownTop", (0.00, 0.00, 1.32), (0.48, 0.43, 0.39), 0.10, 0.0),
-    ("CrownMidL", (-0.34, -0.01, 1.13), (0.43, 0.40, 0.38), 0.02, -0.12),
-    ("CrownMidR", (0.34, 0.02, 1.13), (0.43, 0.40, 0.38), 0.03, 0.10),
-    ("CrownFront", (0.00, -0.27, 1.04), (0.50, 0.39, 0.37), 0.01, 0.03),
-    ("CrownBack", (0.00, 0.29, 1.06), (0.46, 0.37, 0.37), -0.02, -0.03),
-    ("CrownLowL", (-0.31, -0.12, 0.86), (0.41, 0.37, 0.35), -0.05, 0.08),
-    ("CrownLowR", (0.31, -0.10, 0.86), (0.41, 0.37, 0.35), -0.05, -0.08),
-    ("CrownSideL", (-0.48, 0.14, 0.98), (0.31, 0.33, 0.31), -0.06, 0.18),
-    ("CrownSideR", (0.48, 0.14, 0.98), (0.31, 0.33, 0.31), -0.06, -0.18),
+# Broad stepped volumes reproduce the readable Emerald tree silhouette without
+# the generic low-poly-sphere look.  Depth stays shallow so it still reads as a sprite.
+clusters = [
+    ("CrownTop", (-0.03, 0.10, 1.48), (0.82, 0.62, 0.48), LEAF_LIGHT, 0.20),
+    ("CrownUpperL", (-0.31, 0.04, 1.36), (0.76, 0.64, 0.50), LEAF_MID, 0.20),
+    ("CrownUpperR", (0.31, 0.04, 1.32), (0.78, 0.64, 0.50), LEAF_MID, 0.20),
+    ("CrownSideL", (-0.53, 0.02, 1.18), (0.54, 0.60, 0.50), LEAF_DARK, 0.17),
+    ("CrownSideR", (0.54, 0.02, 1.14), (0.55, 0.60, 0.50), LEAF_DARK, 0.17),
 ]
-for args in lobes:
-    lobe = add_lobe(*args)
-    lobe.parent = root
-
-# Stepped clusters keep the GBA silhouette from becoming too round.
-steps = [
-    (-0.52, -0.05, 1.18, 0.16),
-    (0.52, -0.03, 1.18, 0.16),
-    (-0.25, -0.39, 1.11, 0.15),
-    (0.25, -0.39, 1.11, 0.15),
-    (0.00, 0.38, 1.28, 0.14),
+clusters += [
+    ("CrownFrontL", (-0.20, -0.18, 1.14), (0.64, 0.54, 0.46), LEAF_MID, 0.19),
+    ("CrownFrontR", (0.20, -0.17, 1.13), (0.64, 0.54, 0.46), LEAF_DARK, 0.19),
+    ("CrownLowL", (-0.34, -0.12, 0.98), (0.76, 0.54, 0.48), LEAF_DARK, 0.16),
+    ("CrownLowR", (0.34, -0.12, 0.98), (0.76, 0.54, 0.48), LEAF_DARK, 0.16),
+    ("CrownLowCenter", (0.00, -0.26, 0.73), (0.60, 0.44, 0.40), LEAF_SHADOW, 0.14),
+    ("CrownBack", (0.00, 0.28, 1.22), (1.00, 0.48, 0.54), LEAF_DARK, 0.16),
 ]
-for x, y, z, s in steps:
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x, y, z))
-    block = bpy.context.object
-    block.name = "LeafStep"
-    block.scale = (s, s, s * 0.8)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    block.data.materials.append(LEAF_MID)
-    block.parent = root
+for name, loc, size, material, bevel in clusters:
+    add_cluster(name, loc, size, material, bevel, root)
 
-# Join only the leaf geometry so the exported hierarchy stays simple.
-leaf_objects = [o for o in bpy.context.scene.objects if o.parent == root and o.type == 'MESH' and o != trunk and not o.name.startswith('BarkBand')]
-for o in leaf_objects:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = leaf_objects[0]
-bpy.ops.object.join()
-canopy = bpy.context.object
-canopy.name = "HoennTree_Canopy"
-canopy.parent = root
+# The stepped crown materials carry the pixel shading; no floating highlight cards.
 
-# Export production tree hierarchy.
+# Export only the production hierarchy.  Separate clusters stay independent so
+# Godot can later apply subtle asynchronous foliage motion without rebuilding the mesh.
 bpy.ops.object.select_all(action='DESELECT')
 root.select_set(True)
 for child in root.children_recursive:
@@ -137,7 +113,7 @@ bpy.ops.export_scene.gltf(
     export_apply=True,
 )
 
-# QA scene is not part of the exported GLB.
+# QA setup.
 bpy.ops.object.select_all(action='DESELECT')
 qa_mat = mat("QA_Ground", (0.20, 0.24, 0.22), 1.0)
 bpy.ops.mesh.primitive_plane_add(size=8.0, location=(0, 0, -0.012))
@@ -164,11 +140,12 @@ sun = bpy.context.object
 sun.name = "QA_Sun"
 sun.rotation_euler = (math.radians(28), math.radians(-18), math.radians(22))
 sun.data.energy = 1.2
+
 bpy.ops.object.camera_add(location=(3.6, -4.8, 2.7))
 camera = bpy.context.object
 camera.name = "QA_Camera"
 camera.data.type = 'ORTHO'
-camera.data.ortho_scale = 2.45
+camera.data.ortho_scale = 2.25
 bpy.context.scene.camera = camera
 
 scene = bpy.context.scene
@@ -185,7 +162,8 @@ scene.view_settings.look = 'AgX - Medium High Contrast'
 def aim(obj, target):
     direction = Vector(target) - obj.location
     obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
-target = (0.0, 0.0, 0.88)
+
+target = (0.0, 0.0, 1.00)
 radius = 4.8
 for i in range(8):
     angle = math.radians(i * 45.0)
@@ -198,11 +176,3 @@ bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 print("TREE_GLB=" + GLB)
 print("TREE_BLEND=" + BLEND)
 print("TREE_QA=" + QA)
-
-
-
-
-
-
-
-
