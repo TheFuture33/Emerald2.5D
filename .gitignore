@@ -1,0 +1,9 @@
+.godot/
+local_assets/
+tools/godot/
+roms/
+*.gba
+*.sav
+*.log
+tools/blender/
+tools/blender-*.zip
