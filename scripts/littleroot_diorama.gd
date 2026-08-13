@@ -9,7 +9,7 @@ const LITTLEROOT_SIGN_SCENE: PackedScene = preload("res://assets/3d/props/little
 const LITTLEROOT_FLOWERS_SCENE: PackedScene = preload("res://assets/3d/props/littleroot_flowers.glb")
 const CHARACTER_PIXEL := 0.035
 const CHARACTER_DEPTH := 0.09
-const VISUAL_YAW := 31.5
+const VISUAL_YAW := 0.0
 const FLOWER_METATILE := 0x004
 
 var mesh_sprite: MeshInstance3D
@@ -214,19 +214,21 @@ func _animate(input: Vector2, delta: float) -> void:
 func _build_camera() -> void:
     camera = Camera3D.new()
     camera.name = "FollowCamera"
-    camera.fov = 34.0
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 11.2
     camera.near = 0.05
+    camera.far = 80.0
+    camera.rotation_degrees = Vector3(-55.0,0.0,0.0)
     camera.current = true
     add_child(camera)
     _update_camera(1.0)
 func _update_camera(delta: float) -> void:
     if player == null or camera == null:
         return
-    var desired := player.position + Vector3(4.3,10.2,7.1)
-    var focus := player.position + Vector3(0,0.48,0)
-    var weight: float = 1.0 if delta >= 1.0 else 1.0 - exp(-delta * 7.2)
+    var desired := player.position + Vector3(0.0,8.57,6.00)
+    var weight: float = 1.0 if delta >= 1.0 else 1.0 - exp(-delta * 8.0)
     camera.position = camera.position.lerp(desired,weight)
-    camera.look_at(focus,Vector3.UP)
+    camera.rotation_degrees = Vector3(-55.0,0.0,0.0)
 func _object_image_clean(mid: int) -> Image:
     var full: Image = _render_metatile(mid)
     var grass: Image = _render_metatile(0x001)
