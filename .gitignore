@@ -7,3 +7,6 @@ roms/
 *.log
 tools/blender/
 tools/blender-*.zip
+__pycache__/
+*.pyc
+captures/**/*.import
