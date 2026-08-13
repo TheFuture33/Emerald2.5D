@@ -1,15 +1,18 @@
-; Clean Emerald2.5D rebuild foundation.
-; Gameplay scenes are intentionally absent during source-reference milestone.
+; Emerald2.5D clean visual rebuild.
 config_version=5
 
 [application]
-config/name="Emerald2.5D"
+config/name="Emerald2.5D - Render Foundation"
+run/main_scene="res://scenes/foundation_stage.tscn"
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
+anti_aliasing/quality/msaa_3d=2
