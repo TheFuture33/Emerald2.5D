@@ -55,6 +55,17 @@ def box(name,loc,size,material,parent,rot=(0,0,0)):
     return o
 
 
+def chamfer(obj,width=0.018):
+    modifier=obj.modifiers.new("SpriteChamfer","BEVEL")
+    modifier.width=width
+    modifier.segments=1
+    modifier.affect='EDGES'
+    bpy.context.view_layer.objects.active=obj
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    for poly in obj.data.polygons: poly.use_smooth=False
+    return obj
+
+
 def quad(name,verts,material,parent):
     me=bpy.data.meshes.new(name+"Mesh")
     me.from_pydata(verts,[],[(0,1,2,3)])
@@ -100,18 +111,27 @@ def build_sign():
 
 
 def flower_head(root,x,y,z,scale,red,pink,cream,green):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6,radius=0.055*scale,depth=0.34*scale,location=(x,y,z-0.17*scale))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6,radius=0.038*scale,depth=0.30*scale,location=(x,y,z-0.15*scale))
     stem=bpy.context.object
     stem.name="Stem"
     stem.data.materials.append(green)
     stem.parent=root
-    for p in stem.data.polygons:p.use_smooth=False
-    for dx,dy,material in ((-0.09,0,red),(0.09,0,pink),(0,-0.09,cream),(0,0.09,cream)):
-        box("Petal",(x+dx*scale,y+dy*scale,z),(0.12*scale,0.12*scale,0.055*scale),material,root,rot=(0,0,math.radians(45)))
-    box("FlowerCenter",(x,y,z+0.025*scale),(0.075*scale,0.075*scale,0.065*scale),red,root)
-    box("LeafL",(x-0.11*scale,y+0.03*scale,z-0.18*scale),(0.12*scale,0.045*scale,0.04*scale),green,root,rot=(0,math.radians(18),math.radians(-30)))
-    box("LeafR",(x+0.11*scale,y-0.02*scale,z-0.15*scale),(0.12*scale,0.045*scale,0.04*scale),green,root,rot=(0,math.radians(-15),math.radians(30)))
-
+    for poly in stem.data.polygons: poly.use_smooth=False
+    petals=[
+        (-0.105,0.0,(0.115,0.070,0.045),pink),
+        (0.105,0.0,(0.115,0.070,0.045),red),
+        (0.0,-0.105,(0.070,0.115,0.045),cream),
+        (0.0,0.105,(0.070,0.115,0.045),cream),
+    ]
+    for dx,dy,size,material in petals:
+        petal=box("Petal",(x+dx*scale,y+dy*scale,z),tuple(v*scale for v in size),material,root)
+        chamfer(petal,0.018*scale)
+    center=box("FlowerCenter",(x,y,z+0.026*scale),(0.055*scale,0.055*scale,0.055*scale),red,root)
+    chamfer(center,0.012*scale)
+    leaf_l=box("LeafL",(x-0.10*scale,y+0.03*scale,z-0.15*scale),(0.10*scale,0.038*scale,0.035*scale),green,root,rot=(0,math.radians(16),math.radians(-28)))
+    leaf_r=box("LeafR",(x+0.10*scale,y-0.02*scale,z-0.13*scale),(0.10*scale,0.038*scale,0.035*scale),green,root,rot=(0,math.radians(-13),math.radians(28)))
+    chamfer(leaf_l,0.012*scale)
+    chamfer(leaf_r,0.012*scale)
 
 def build_flowers():
     clear_scene()

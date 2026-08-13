@@ -122,7 +122,7 @@ func _create_blender_flowers(x: int, y: int) -> void:
     var flowers := LITTLEROOT_FLOWERS_SCENE.instantiate() as Node3D
     flowers.name = "LittlerootFlowers_%d_%d" % [x,y]
     flowers.position = _cell_world(x,y)
-    flowers.scale = Vector3(0.70,0.70,0.70)
+    flowers.scale = Vector3(0.82,0.82,0.82)
     flowers.rotation.y = deg_to_rad(float(((x * 7 + y * 11) % 4) * 90))
     add_child(flowers)
 func _build_player() -> void:
