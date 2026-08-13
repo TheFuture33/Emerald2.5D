@@ -85,6 +85,50 @@ func _build_ground_tiles() -> void:
             add_child(tile)
             if doorstep:
                 _create_doorstep_patch(x,y)
+    _build_short_grass_accents()
+
+func _build_short_grass_accents() -> void:
+    var transforms: Array[Transform3D] = []
+    for y in MAP_SIZE:
+        for x in MAP_SIZE:
+            var mid: int = _mid_at(x,y)
+            var edge_zone: bool = x <= 2 or x >= MAP_SIZE - 3 or y <= 2 or y >= MAP_SIZE - 3
+            var hash_value: int = x * 13 + y * 17
+            var edge_accent: bool = edge_zone and (hash_value % 6) == 0
+            var field_accent: bool = (not edge_zone) and (hash_value % 23) == 0
+            if mid != 0x001 or _collision_at(x,y) != 0 or (not edge_accent and not field_accent):
+                continue
+            if _uses_clean_ground(x,y,mid):
+                continue
+            var cell := _cell_world(x,y)
+            var count: int = 2
+            for blade_index in count:
+                var ox: float = -0.18 + float(blade_index) * 0.17
+                var oz: float = 0.10 - float(blade_index % 2) * 0.19
+                var pos := cell + Vector3(ox,0.075,oz)
+                var yaw: float = deg_to_rad(float((x * 31 + y * 19 + blade_index * 47) % 90) - 45.0)
+                var height_scale: float = 0.82 + float((x * 7 + y * 5 + blade_index * 3) % 5) * 0.07
+                var basis := Basis(Vector3.UP,yaw).scaled(Vector3(1.0,height_scale,1.0))
+                transforms.append(Transform3D(basis,pos))
+    if transforms.is_empty():
+        return
+    var grass_mesh := BoxMesh.new()
+    grass_mesh.size = Vector3(0.050,0.150,0.035)
+    var shader := Shader.new()
+    shader.code = "shader_type spatial; render_mode cull_disabled; void vertex(){ float phase=MODEL_MATRIX[3].x*1.73+MODEL_MATRIX[3].z*2.31; float top=clamp((VERTEX.y+0.075)/0.15,0.0,1.0); VERTEX.x += sin(TIME*0.82+phase)*0.010*top; VERTEX.z += cos(TIME*0.61+phase*1.7)*0.005*top; } void fragment(){ ALBEDO=vec3(0.30,0.56,0.17); ROUGHNESS=1.0; }"
+    var grass_mat := ShaderMaterial.new()
+    grass_mat.shader = shader
+    grass_mesh.material = grass_mat
+    var multimesh := MultiMesh.new()
+    multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    multimesh.mesh = grass_mesh
+    multimesh.instance_count = transforms.size()
+    for i in transforms.size():
+        multimesh.set_instance_transform(i,transforms[i])
+    var instance := MultiMeshInstance3D.new()
+    instance.name = "ShortGrassAccents"
+    instance.multimesh = multimesh
+    add_child(instance)
 
 func _create_doorstep_patch(x: int, y: int) -> void:
     var root := Node3D.new()
