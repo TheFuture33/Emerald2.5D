@@ -9,6 +9,7 @@ const LITTLEROOT_SIGN_SCENE: PackedScene = preload("res://assets/3d/props/little
 const LITTLEROOT_FLOWERS_SCENE: PackedScene = preload("res://assets/3d/props/littleroot_flowers.glb")
 const CHARACTER_PIXEL := 0.035
 const CHARACTER_DEPTH := 0.09
+const PLAYER_WALK_FPS := 8.4
 const VISUAL_YAW := 0.0
 const FLOWER_METATILE := 0x004
 
@@ -202,7 +203,8 @@ func _animate(input: Vector2, delta: float) -> void:
     else:
         facing = "down"
         mesh_sprite.scale.x = 1.0
-    walk_t += delta * 8.4
+    var speed_ratio: float = clamp(Vector2(player.velocity.x,player.velocity.z).length() / PLAYER_SPEED,0.0,1.0)
+    walk_t += delta * PLAYER_WALK_FPS * speed_ratio
     var phase: int = int(walk_t) % 4
     var step: int = 0
     if phase == 1:
