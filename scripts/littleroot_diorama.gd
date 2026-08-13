@@ -368,7 +368,8 @@ func _create_blender_tree(x: int, y: int, partial_bottom: bool) -> void:
     tree.position = (top_left + bottom_right) * 0.5
     if partial_bottom:
         tree.position.z += 0.05
-    tree.scale = Vector3(1.30,1.08,1.30)
+    var scale_variation: float = 1.0 + float(((x * 11 + y * 7) % 5) - 2) * 0.018
+    tree.scale = Vector3(1.30,1.08,1.30) * scale_variation
     var yaw_variation: float = float(((x * 3 + y * 5) % 7) - 3) * 1.15
     tree.rotation.y = deg_to_rad(yaw_variation)
     add_child(tree)
