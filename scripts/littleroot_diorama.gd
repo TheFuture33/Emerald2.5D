@@ -151,7 +151,8 @@ func _create_blender_sign(x: int, y: int) -> void:
     var sign := LITTLEROOT_SIGN_SCENE.instantiate() as Node3D
     sign.name = "LittlerootSign_%d_%d" % [x,y]
     sign.position = _cell_world(x,y)
-    sign.scale = Vector3(0.48,0.48,0.48)
+    sign.scale = Vector3(0.56,0.56,0.56)
+    sign.rotation.x = deg_to_rad(-7.0)
     add_child(sign)
 
 func _create_blender_flowers(x: int, y: int) -> void:
