@@ -67,7 +67,8 @@ func _build_ground_tiles() -> void:
         for x in MAP_SIZE:
             var mid: int = _mid_at(x,y)
             var clean_object: bool = _uses_clean_ground(x,y,mid) or mid == FLOWER_METATILE
-            var grass_like: bool = clean_object or mid == 0x001
+            var doorstep: bool = mid == 0x201
+            var grass_like: bool = clean_object or doorstep or mid == 0x001
             var tex: Texture2D
             if grass_like:
                 tex = grass
@@ -82,6 +83,36 @@ func _build_ground_tiles() -> void:
             tile.position = _cell_world(x,y)
             tile.material_override = _ground_material(tex,x,y,grass_like)
             add_child(tile)
+            if doorstep:
+                _create_doorstep_patch(x,y)
+
+func _create_doorstep_patch(x: int, y: int) -> void:
+    var root := Node3D.new()
+    root.name = "DoorstepPatch_%d_%d" % [x,y]
+    root.position = _cell_world(x,y)
+    var outer := MeshInstance3D.new()
+    var outer_mesh := CylinderMesh.new()
+    outer_mesh.top_radius = 0.32
+    outer_mesh.bottom_radius = 0.35
+    outer_mesh.height = 0.015
+    outer_mesh.radial_segments = 8
+    outer.mesh = outer_mesh
+    outer.position.y = 0.0075
+    outer.rotation.y = deg_to_rad(22.5)
+    outer.material_override = _color_material(Color(0.49,0.40,0.27))
+    root.add_child(outer)
+    var center := MeshInstance3D.new()
+    var center_mesh := CylinderMesh.new()
+    center_mesh.top_radius = 0.19
+    center_mesh.bottom_radius = 0.22
+    center_mesh.height = 0.009
+    center_mesh.radial_segments = 8
+    center.mesh = center_mesh
+    center.position = Vector3(0.025,0.019,-0.030)
+    center.rotation.y = deg_to_rad(22.5)
+    center.material_override = _color_material(Color(0.64,0.55,0.38))
+    root.add_child(center)
+    add_child(root)
 
 func _build_terrain_apron(grass: Texture2D) -> void:
     var apron := MeshInstance3D.new()
