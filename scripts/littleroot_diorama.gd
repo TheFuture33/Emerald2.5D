@@ -22,6 +22,7 @@ var foliage_time := 0.0
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
+    world.name = "WorldEnvironment"
     var env := Environment.new()
     env.background_mode = Environment.BG_COLOR
     env.background_color = Color(0.42,0.63,0.74)
@@ -32,6 +33,7 @@ func _build_environment() -> void:
     world.environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
+    sun.name = "SunLight"
     sun.rotation_degrees = Vector3(-72,-28,0)
     sun.light_color = Color(1.0,0.91,0.78)
     sun.light_energy = 0.24
@@ -231,6 +233,7 @@ func _build_player() -> void:
     mesh_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     player.add_child(mesh_sprite)
     var shadow := MeshInstance3D.new()
+    shadow.name = "PlayerShadow"
     var shadow_mesh := CylinderMesh.new()
     shadow_mesh.top_radius = 0.22
     shadow_mesh.bottom_radius = 0.22
