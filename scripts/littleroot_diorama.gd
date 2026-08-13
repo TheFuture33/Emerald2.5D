@@ -15,6 +15,7 @@ const FLOWER_METATILE := 0x004
 
 var mesh_sprite: MeshInstance3D
 var mesh_frames: Array[ArrayMesh] = []
+var soft_grass_cache: Texture2D
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
@@ -34,15 +35,37 @@ func _build_environment() -> void:
     sun.shadow_enabled = true
     add_child(sun)
 
+func _soft_grass_texture() -> Texture2D:
+    if soft_grass_cache != null:
+        return soft_grass_cache
+    var image: Image = _render_metatile(0x001)
+    var base := Color(0.35,0.64,0.48,1.0)
+    for py in image.get_height():
+        for px in image.get_width():
+            var color: Color = image.get_pixel(px,py)
+            color = color.lerp(base,0.82)
+            image.set_pixel(px,py,color)
+    soft_grass_cache = ImageTexture.create_from_image(image)
+    return soft_grass_cache
+
+func _ground_material(tex: Texture2D, x: int, y: int, grass_like: bool) -> StandardMaterial3D:
+    var mat := _pixel_material(tex)
+    if grass_like:
+        var variation: float = float(((x * 5 + y * 3) % 5) - 2) * 0.008
+        mat.albedo_color = Color(1.0 + variation,1.0 + variation * 0.7,1.0 + variation,1.0)
+    return mat
+
 func _build_ground_tiles() -> void:
-    _build_terrain_apron()
+    var grass := _soft_grass_texture()
+    _build_terrain_apron(grass)
     for y in MAP_SIZE:
         for x in MAP_SIZE:
             var mid: int = _mid_at(x,y)
             var clean_object: bool = _uses_clean_ground(x,y,mid) or mid == FLOWER_METATILE
+            var grass_like: bool = clean_object or mid == 0x001
             var tex: Texture2D
-            if clean_object:
-                tex = _texture_for_mid(0x001)
+            if grass_like:
+                tex = grass
             elif _collision_at(x,y) != 0:
                 tex = _texture_for_mid(mid,1)
             else:
@@ -52,10 +75,10 @@ func _build_ground_tiles() -> void:
             plane.size = Vector2(1.002,1.002)
             tile.mesh = plane
             tile.position = _cell_world(x,y)
-            tile.material_override = _pixel_material(tex)
+            tile.material_override = _ground_material(tex,x,y,grass_like)
             add_child(tile)
 
-func _build_terrain_apron() -> void:
+func _build_terrain_apron(grass: Texture2D) -> void:
     var apron := MeshInstance3D.new()
     apron.name = "TerrainApron"
     var plane := PlaneMesh.new()
@@ -66,7 +89,7 @@ func _build_terrain_apron() -> void:
     shader.code = "shader_type spatial; render_mode unshaded; uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable; void fragment(){ ALBEDO = texture(grass_tex, UV * 42.0).rgb; }"
     var mat := ShaderMaterial.new()
     mat.shader = shader
-    mat.set_shader_parameter("grass_tex",_texture_for_mid(0x001))
+    mat.set_shader_parameter("grass_tex",grass)
     apron.material_override = mat
     add_child(apron)
 
