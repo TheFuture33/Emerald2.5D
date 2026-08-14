@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Emerald2.5D - Material Benchmark"
-run/main_scene="res://scenes/material_benchmark.tscn"
+config/name="Emerald2.5D - Hero House"
+run/main_scene="res://scenes/hero_house_stage.tscn"
 
 [display]
 window/size/viewport_width=1280

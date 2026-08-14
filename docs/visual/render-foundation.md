@@ -22,3 +22,8 @@ Status: LOCKED after checkpoint 02
 - Hero 3D assets remain fully world-space and receive real lighting/shadows.
 - We do not rotate the whole map merely to expose object side faces.
 - 3D depth must come from authored geometry, materials, overhangs and light.
+
+## Projection compensation addendum
+Hero House exposed a hybrid-rendering consequence that is now part of the foundation: camera-facing source sprites preserve full screen-space height, while world-space Y projects by cos(47 degrees), about 0.682.
+
+When a 3D asset must match an intended sprite-relative apparent height, author its world-space vertical dimension at approximately 1.466x that intended screen-relative height. Ground X/Z scale and the fixed camera do not change.
