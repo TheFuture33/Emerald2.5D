@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Emerald2.5D - Hero Tree"
-run/main_scene="res://scenes/hero_tree_stage.tscn"
+config/name="Emerald2.5D - Hero Tree Polish"
+run/main_scene="res://scenes/hero_tree_polish_stage.tscn"
 
 [display]
 window/size/viewport_width=1280
