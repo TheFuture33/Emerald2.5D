@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Emerald2.5D - Render Foundation"
-run/main_scene="res://scenes/foundation_stage.tscn"
+config/name="Emerald2.5D - Material Benchmark"
+run/main_scene="res://scenes/material_benchmark.tscn"
 
 [display]
 window/size/viewport_width=1280
